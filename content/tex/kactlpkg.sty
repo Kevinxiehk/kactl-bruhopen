@@ -135,12 +135,12 @@
                                    {\normalfont\LARGE\bfseries}}
 
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}
-	{1ex\@plus -1ex \@minus -.3ex}
+	{1ex\@plus .2ex \@minus .3ex}
 	{.2ex}
 	{\normalfont\large\bfseries}}
 
 \renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}
-	{1ex\@plus -1ex \@minus -.3ex}
+	{1ex\@plus .2ex \@minus .3ex}
 	{1ex \@plus .2ex}
 	{\normalfont\large\bfseries}}
 
@@ -204,8 +204,8 @@
 \lstset{literate={^}{\caret}{1} {~}{\tilde}{1} {\{}{\nicelbrace}{1} {\}}{\nicerbrace}{1}}
 \lstset{emptylines=*1}
 \lstset{inputencoding=utf8}
-\lstset{aboveskip=3pt}
-\lstset{belowskip=2pt}
+\lstset{aboveskip=2pt}
+\lstset{belowskip=1pt}
 
 \lstdefinelanguage{raw}{} % Raw language, no keywords.
 
@@ -354,7 +354,7 @@
 	\ifthenelse{\boolean{hasusage}}{\codeheader{Usage}{\@defusage}}{}
 	\ifthenelse{\boolean{hasmemory}}{\codeheader{Memory}{\@defmemory}}{}
 	\ifthenelse{\boolean{hastime}}{\codeheader{Time}{\@deftime}}{}
-	\ifthenelse{\boolean{hasleftcaption}}{\vspace{0pt}}{\vspace{-5pt}}
+	\ifthenelse{\boolean{hasleftcaption} \or \(\boolean{hasdescription} \and \not\boolean{hasusage} \and \not\boolean{hastime} \and \not\boolean{hasmemory}\)}{}{\vspace{-5pt}}
 	\tiny
 	\texttt{\@leftcaption} \hfill \@rightcaption
 }
