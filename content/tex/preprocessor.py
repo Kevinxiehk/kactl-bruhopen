@@ -47,10 +47,8 @@ def ordoescape(input, esc=True):
     return input
 
 def addref(caption, outstream):
-    caption = pathescape(caption).strip()
-    print(r"\kactlref{%s}" % caption, file=outstream)
-    with open('header.tmp', 'a') as f:
-        f.write(caption + "\n")
+    name = caption if caption.startswith('.') else caption.rsplit('.', 1)[0]
+    print(r"\kactlref{%s}{%s}" % (pathescape(caption), pathescape(name)), file=outstream)
 
 COMMENT_TYPES = [
     ('/**', '*/'),
@@ -207,41 +205,13 @@ def getlang(input):
 def getfilename(input):
     return input.rsplit('/',1)[-1]
 
-def print_header(data, outstream):
-    parts = data.split('|')
-    until = parts[0].strip() or parts[1].strip()
-    if not until:
-        # Nothing on this page, skip it.
-        return
-    with open('header.tmp') as f:
-        lines = [x.strip() for x in f.readlines()]
-    if until not in lines:
-        # Nothing new on the page.
-        return
-
-    ind = lines.index(until) + 1
-    header_length = len("".join(lines[:ind]))
-    def adjust(name):
-        return name if name.startswith('.') else name.split('.')[0]
-    output = r"\enspace{}".join(map(adjust, lines[:ind]))
-    font_size = 10
-    if header_length > 150:
-        font_size = 8
-    output = r"\hspace{3mm}\textbf{" + output + "}"
-    output = "\\fontsize{%d}{%d}" % (font_size, font_size) + output
-    print(output, file=outstream)
-    with open('header.tmp', 'w') as f:
-        for line in lines[ind:]:
-            f.write(line + "\n")
-
 def main():
     language = None
     caption = None
     instream = sys.stdin
     outstream = sys.stdout
-    print_header_value = None
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "ho:i:l:c:", ["help", "output=", "input=", "language=", "caption=", "print-header="])
+        opts, args = getopt.getopt(sys.argv[1:], "ho:i:l:c:", ["help", "output=", "input=", "language=", "caption="])
         for option, value in opts:
             if option in ("-h", "--help"):
                 print("This is the help section for this program")
@@ -251,7 +221,6 @@ def main():
                 print("\t -h --help")
                 print("\t -i --input")
                 print("\t -l --language")
-                print("\t --print-header")
                 return
             if option in ("-o", "--output"):
                 outstream = open(value, "w")
@@ -265,11 +234,6 @@ def main():
                 language = value
             if option in ("-c", "--caption"):
                 caption = value
-            if option == "--print-header":
-                print_header_value = value
-        if print_header_value is not None:
-            print_header(print_header_value, outstream)
-            return
         print(" * \x1b[1m{}\x1b[0m".format(caption))
         if language in ["cpp", "cc", "c", "h", "hpp"]:
             processwithcomments(caption, instream, outstream, 'C++')

@@ -6,6 +6,7 @@
 \usepackage{listings}                   % Source code listings
 \usepackage{framed}                     % Source code listings
 \usepackage[a4paper,landscape,hmargin={0.5cm,0.5cm},vmargin={1.0cm,0.4cm}]{geometry}
+\usepackage{etoolbox}                   % Append template names to per-page headers
 \usepackage{multicol}                   % Split page in multiple columns
 \usepackage{fancyhdr}                   % Fancy headers
 \usepackage{amsbsy, amssymb, amsmath}   % Enable math symbols
@@ -63,25 +64,26 @@
 	\end{center}
 }
 
-% Remove temp files from old failed runs
-\AtBeginDocument{\immediate\write18{rm -f \@builddir/header.tmp}}
-\AtEndDocument{\immediate\write18{rm -f \@builddir/header.tmp}\immediate\write18{rm -f \@builddir/header2.tmp}\immediate\write18{rm -f \@builddir/kactl.tmp}}
+\AtEndDocument{\immediate\write18{rm -f \@builddir/kactl.tmp}}
 
-% Include a list of source files at the top of every page. For the purpose
-% of recording those, we use eTeX marks. (We can't just append data directly to
-% the header, because TeX outputs pages asynchronously, noticeably so when
-% multicol is in use.) There is no command for getting all marks set on a page,
-% so we take only the last one and include all non-included files up until that
-% one. Most of the time \splitbotmark will give us the right mark, but in rare
-% cases things fall down and we try to make the best of things by falling back
-% to \botmark. Also, since LaTeX is terrible at string manipulation, we do all
-% actual processing in Python, stashing global state in header.tmp.
-\newmarks\hdrmark
+% Deferred aux writes travel with their listing through multicol's page breaks.
+% Reading the previous pass gives each page its listings, including continuations.
+\newcount\kactl@listingpage
+\newcommand{\kactlHeaderStart}[2]{%
+  \kactl@listingpage=#2\relax
+  \def\kactl@addname{\csgappto{kactl@header@\the\kactl@listingpage}{#1\hskip .6em\relax}}%
+}
+\newcommand{\kactlHeaderEnd}[1]{%
+  \loop\ifnum\kactl@listingpage<\numexpr#1+1\relax
+    \kactl@addname
+    \advance\kactl@listingpage by 1
+  \repeat
+}
 \pagestyle{fancy}
 \renewcommand{\headrulewidth}{0pt}
 \headheight 25pt
 \lhead{\@unishort}
-\chead{\immediate\write18{python3 content/tex/preprocessor.py --print-header "\splitbotmarks\hdrmark|\botmarks\hdrmark" -o \@builddir/header2.tmp}\immediate\input{\@builddir/header2.tmp}}
+\chead{\parbox[c]{.84\headwidth}{\centering\small\bfseries\csname kactl@header@\thepage\endcsname}}
 \rhead{\thepage}
 %\lhead{}\chead{\thepage}\rhead{}
 \lfoot{}\cfoot{}\rfoot{}
@@ -152,7 +154,8 @@
 
 % Styles for main toc
 \renewcommand{\chaptermark}[1]{\markboth{\emph{ #1}}{}}
-\renewcommand{\cftbeforetoctitleskip}{-45pt}
+\tocloftpagestyle{fancy}
+\renewcommand{\cftbeforetoctitleskip}{0pt}
 \renewcommand{\cftaftertoctitleskip}{10pt}
 \renewcommand{\cftbeforechapskip}{11pt}
 \renewcommand\cftchapfont{\large\bfseries}
@@ -237,7 +240,7 @@
 	\pagestyle{fancy}
 }
 
-\newcommand{\kactlref}[1]{
+\newcommand{\kactlref}[2]{
 	\ifthenelse{\boolean{appendixmode}}{}{
 		\ifnum \value{section} > 0
 			\addcontentsline{ptc}{subsection}{\texttt{#1}\hspace{0.2em}}
@@ -245,7 +248,7 @@
 			\addcontentsline{ptc}{section}{\texttt{#1}\hspace{0.2em}}
 		\fi
 	}
-	\marks\hdrmark{#1}
+	\protected@write\@auxout{}{\string\kactlHeaderStart{#2}{\thepage}}
 }
 
 % Like \needspace, except with flush bottoms.
@@ -271,7 +274,8 @@
 	{\large #2}
 	\immediate\write18{rm -f \@builddir/kactl.tmp} % Don't include old kactl.tmp on failure.
 	\immediate\write18{python3 content/tex/preprocessor.py -i "\@kactldir/#2" -o \@builddir/kactl.tmp #1}
-	\immediate\input{\@builddir/kactl.tmp}
+	\immediate\input{\@builddir/kactl.tmp}%
+	\protected@write\@auxout{}{\string\kactlHeaderEnd{\thepage}}%
 }
 
 \newcommand{\import}[1]{

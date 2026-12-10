@@ -21,8 +21,11 @@ fast: | build
 	$(LATEXCMD) content/kactl.tex </dev/null
 	cp build/kactl.pdf kactl.pdf
 
+# Set the contents first, then record listing pages and render their headers.
 kactl: test-session.pdf | build
-	$(LATEXCMD) content/kactl.tex && $(LATEXCMD) content/kactl.tex
+	$(LATEXCMD) content/kactl.tex
+	$(LATEXCMD) content/kactl.tex
+	$(LATEXCMD) content/kactl.tex
 	cp build/kactl.pdf kactl.pdf
 
 clean:
