@@ -3,7 +3,10 @@
  * Date: 2015-03-15
  * License: CC0
  * Source: own work
- * Description: Self-explanatory methods for string hashing.
+ * Description: Hash a whole string, a half-open substring $[l,r)$, or every window of a fixed length.
+ * Usage:
+ *  string s = "banana"; HashInterval h(s);
+ *  assert(h.hashInterval(1, 4) == h.hashInterval(3, 6));
  * Status: stress-tested
  */
 #pragma once
