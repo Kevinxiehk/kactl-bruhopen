@@ -1,23 +1,31 @@
 /**
- * Author: Simon Lindholm
- * Date: 2016-07-25
+ * Author: Simon Lindholm, upgraded by Codex
+ * Date: 2016-07-25 (upgraded 2026-12-21)
  * Source: https://github.com/ngthanhtrung23/ACM_Notebook_new/blob/master/DataStructure/LinkCutTree.h
- * Description: Represents a forest of unrooted trees. You can add and remove
- * edges (as long as the result is still a forest), and check whether
- * two nodes are in the same tree.
+ * Description: Dynamic forest on $[0,N)$. Link different components and
+ *  cut existing edges. componentSize(u) counts vertices in $u$'s tree.
+ *  subtreeSize(root, u) counts $u$ and its descendants when rooted at
+ *  root, which must be in the same tree as $u$.
+ * Usage: LinkCut t(3); t.link(0, 1); t.link(1, 2);
+ *  t.componentSize(1); // 3
+ *  t.subtreeSize(0, 1); // 2
+ *  t.subtreeSize(1, 1); // 3
  * Time: All operations take amortized O(\log N).
- * Status: Stress-tested a bit for N <= 20
+ * Status: Stress-tested against a naive forest
  */
 #pragma once
 
 struct Node { // Splay tree. Root's pp contains tree's parent.
-	Node *p = 0, *pp = 0, *c[2];
+	Node *p = 0, *pp = 0, *c[2] = {};
+	int vir = 0; // total size of virtual child subtrees
+	int sum = 1; // splay subtree including virtual branches
 	bool flip = 0;
-	Node() { c[0] = c[1] = 0; fix(); }
 	void fix() {
-		if (c[0]) c[0]->p = this;
-		if (c[1]) c[1]->p = this;
-		// (+ update sum of subtree elements etc. if wanted)
+		sum = 1 + vir;
+		for (Node* x : c) if (x) {
+			x->p = this;
+			sum += x->sum;
+		}
 	}
 	void pushFlip() {
 		if (!flip) return;
@@ -61,42 +69,52 @@ struct LinkCut {
 
 	void link(int u, int v) { // add an edge (u, v)
 		assert(!connected(u, v));
-		makeRoot(&node[u]);
-		node[u].pp = &node[v];
+		Node *x = &node[u], *y = &node[v];
+		makeRoot(x); access(y);
+		x->pp = y;
+		y->vir += x->sum;
+		y->fix();
 	}
 	void cut(int u, int v) { // remove an edge (u, v)
-		Node *x = &node[u], *top = &node[v];
-		makeRoot(top); x->splay();
-		assert(top == (x->pp ?: x->c[0]));
-		if (x->pp) x->pp = 0;
-		else {
-			x->c[0] = top->p = 0;
-			x->fix();
-		}
+		Node *x = &node[u], *y = &node[v];
+		makeRoot(y); access(x);
+		assert(x->c[0] == y && !y->c[0] && !y->c[1]);
+		x->c[0] = y->p = 0;
+		x->fix();
 	}
 	bool connected(int u, int v) { // are u, v in the same tree?
 		Node* nu = access(&node[u])->first();
 		return nu == access(&node[v])->first();
 	}
-	void makeRoot(Node* u) { /// Move u to root of represented tree.
-		access(u);
-		u->splay();
-		if(u->c[0]) {
-			u->c[0]->p = 0;
-			u->c[0]->flip ^= 1;
-			u->c[0]->pp = u;
-			u->c[0] = 0;
-			u->fix();
-		}
+	int componentSize(int u) {
+		return access(&node[u])->sum;
 	}
-	Node* access(Node* u) { /// Move u to root aux tree. Return the root of the root aux tree.
-		u->splay();
-		while (Node* pp = u->pp) {
-			pp->splay(); u->pp = 0;
-			if (pp->c[1]) {
-				pp->c[1]->p = 0; pp->c[1]->pp = pp; }
-			pp->c[1] = u; pp->fix(); u = pp;
+	int subtreeSize(int root, int u) {
+		makeRoot(&node[root]);
+		// After access, all children of u are virtual.
+		return 1 + access(&node[u])->vir;
+	}
+	void makeRoot(Node* u) {
+		access(u)->flip ^= 1;
+	}
+	Node* access(Node* u) { // expose root-to-u path, splay u
+		Node* last = 0;
+		for (Node* x = u; x; x = x->pp) {
+			x->splay();
+			// Old right subtree becomes virtual, last preferred.
+			if (Node* r = x->c[1]) {
+				x->vir += r->sum;
+				r->p = 0; r->pp = x;
+			}
+			if (last) {
+				x->vir -= last->sum;
+				last->pp = 0;
+			}
+			x->c[1] = last;
+			x->fix();
+			last = x;
 		}
+		u->splay();
 		return u;
 	}
 };
