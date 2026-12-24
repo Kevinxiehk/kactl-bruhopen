@@ -18,7 +18,7 @@ struct poly : vl {
 	poly(vl a) : vl(move(a)) {}
 	poly modxk(int n) const {
 		poly a(n);
-		copy_n(begin(), min(n, sz(*this)), a.begin());
+		std::copy_n(begin(), min(n, sz(*this)), a.begin());
 		return a;
 	}
 	poly add(const poly& b, ll sign) const {

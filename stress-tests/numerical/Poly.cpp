@@ -1,4 +1,5 @@
 #include "../utilities/template.h"
+#include <bits/extc++.h> // Also declares __gnu_cxx::copy_n.
 #include "../../content/numerical/PolyPow.h"
 #include "../../content/numerical/PolySqrt.h"
 
@@ -24,6 +25,8 @@ int main() {
 	p += p;
 	p *= p;
 	assert(p == poly({4, 32, 64}));
+	assert(p.modxk(2) == poly({4, 32}));
+	assert(p.modxk(0).empty());
 	assert(poly{1}.modxk(3) == poly({1, 0, 0}));
 	assert(polyInv({1}, 4) == poly({1, 0, 0, 0}));
 	assert(polyExp({}, 3) == poly({1, 0, 0}));
