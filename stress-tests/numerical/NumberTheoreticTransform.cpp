@@ -1,25 +1,14 @@
 #include "../utilities/template.h"
 
-typedef vector<ll> vl;
-namespace ignore {
-#include "../../content/number-theory/ModPow.h"
-}
-ll modpow(ll a, ll e);
 #include "../../content/numerical/NumberTheoreticTransform.h"
-ll modpow(ll a, ll e) {
-	if (e == 0)
-		return 1;
-	ll x = modpow(a * a % mod, e >> 1);
-	return e & 1 ? x * a % mod : x;
-}
 
 vl simpleConv(vl a, vl b) {
 	int s = sz(a) + sz(b) - 1;
 	if (a.empty() || b.empty()) return {};
 	vl c(s);
 	rep(i,0,sz(a)) rep(j,0,sz(b))
-		c[i+j] = (c[i+j] + (ll)a[i] * b[j]) % mod;
-	for(auto &x: c) if (x < 0) x += mod;
+		c[i+j] = (c[i+j] + (ll)a[i] * b[j]) % nttMod;
+	for(auto &x: c) if (x < 0) x += nttMod;
 	return c;
 }
 
@@ -32,25 +21,30 @@ int ra() {
 }
 
 int main() {
-	ll res = 0, res2 = 0;
-	int ind = 0, ind2 = 0;
+	assert(modpow(2, 30) == 73741817);
+	assert(modpow(2, 30, nttMod) == 75497471);
+	for (int n = 1; n <= 1024; n *= 2) {
+		vl a(n, nttMod-1), b(n+1, 2);
+		assert(conv(a, b) == simpleConv(a, b));
+	}
 	vl a, b;
 	rep(it,0,6000) {
 		a.resize(ra() % 10);
 		b.resize(ra() % 10);
-		for(auto &x: a) x = (ra() % 100 - 50+mod)%mod;
-		for(auto &x: b) x = (ra() % 100 - 50+mod)%mod;
-		for(auto &x: simpleConv(a, b)) res += (ll)x * ind++ % mod;
-		for(auto &x: conv(a, b)) res2 += (ll)x * ind2++ % mod;
+		for(auto &x: a) x = (ra() % 100 - 50+nttMod)%nttMod;
+		for(auto &x: b) x = (ra() % 100 - 50+nttMod)%nttMod;
+		assert(simpleConv(a, b) == conv(a, b));
 		a.resize(16);
-			vl a2 = a;
-			ntt(a2);
-			rep(k, 0, sz(a2)) {
-				ll sum = 0;
-				rep(x, 0, sz(a2)) { sum = (sum + a[x] * modpow(root, k * x * (mod - 1) / sz(a))) % mod; }
-				assert(sum == a2[k]);
+		vl a2 = a;
+		ntt(a2);
+		rep(k,0,sz(a2)) {
+			ll sum = 0;
+			rep(x,0,sz(a2)) {
+				ll w = modpow(root, k*x*(nttMod-1)/sz(a), nttMod);
+				sum = (sum + a[x]*w) % nttMod;
 			}
+			assert(sum == a2[k]);
+		}
 	}
-	assert(res==res2);
-	cout<<"Tests passed!"<<endl;
+	cout << "Tests passed!" << endl;
 }

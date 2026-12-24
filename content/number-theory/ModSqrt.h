@@ -3,9 +3,11 @@
  * Date: 2016-08-31
  * License: CC0
  * Source: http://eli.thegreenplace.net/2009/03/07/computing-modular-square-roots-in-python/
- * Description: Tonelli-Shanks algorithm for modular square roots. Finds $x$ s.t. $x^2 = a \pmod p$ ($-x$ gives the other solution).
+ * Description: Tonelli-Shanks. For prime $p < 2^{31}$, returns $x$ with
+ *  $x^2 = a \pmod p$, or $-1$ if none exists.
+ * Usage: sqrt(3LL, 7LL) // -1
  * Time: O(\log^2 p) worst case, O(\log p) for most $p$
- * Status: Tested for all a,p <= 10000
+ * Status: tested on every residue for all primes below 10000
  */
 #pragma once
 
@@ -13,8 +15,8 @@
 
 ll sqrt(ll a, ll p) {
 	a %= p; if (a < 0) a += p;
-	if (a == 0) return 0;
-	assert(modpow(a, (p-1)/2, p) == 1); // else no solution
+	if (!a || p == 2) return a;
+	if (modpow(a, (p-1)/2, p) != 1) return -1;
 	if (p % 4 == 3) return modpow(a, (p+1)/4, p);
 	// a^(n+3)/8 or 2^(n+3)/8 * 2^(n-1)/4 works if p % 8 == 5
 	ll s = p - 1, n = 2;
