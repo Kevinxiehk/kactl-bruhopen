@@ -23,6 +23,10 @@
 \section{Polygons}
 	\kactlimport{InsidePolygon.h}
 	\kactlimport{PolygonArea.h}
+	\subsection{Pick's theorem}
+		For a simple polygon with integer vertices, area $A$, $I$ interior
+		lattice points and $B$ boundary lattice points,
+		\[ A = I + \frac{B}{2} - 1, \qquad B = \sum_{\text{edges}} \gcd(|\Delta x|, |\Delta y|). \]
 	\kactlimport{PolygonCenter.h}
 	\kactlimport{PolygonCut.h}
 	\kactlimport{PolygonUnion.h}
