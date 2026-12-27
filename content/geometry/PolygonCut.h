@@ -13,8 +13,14 @@
 \vspace{-6mm}
 \end{minipage}
  * Usage:
- * 	vector<P> p = ...;
- * 	p = polygonCut(p, P(0,0), P(1,0));
+ *  p = polygonCut(p, P(0,0), P(1,0));
+ *  // Intersect convex CCW polygons. Result in a.
+ *  // Point or edge contact may be lost.
+ *  if (sz(a) < sz(b)) swap(a, b);
+ *  rep(i,0,sz(b))
+ *    a = polygonCut(a, b[i], i ? b[i-1] : b.back());
+ * Time: O(n) per cut, O(nm) to intersect two convex polygons
+ *  with $n$ and $m$ vertices.
  * Status: tested but not extensively
  */
 #pragma once
