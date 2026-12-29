@@ -1,5 +1,5 @@
 #include "../utilities/template.h"
-#include "../../content/geometry/ConvexPolygonIntersection.h"
+#include "../../content/geometry/HalfPlaneIntersection.h"
 #include "../../content/geometry/PolygonArea.h"
 #include "../../content/geometry/PolygonCut.h"
 
@@ -8,6 +8,14 @@ namespace hull {
 }
 
 using Poly = vector<P>;
+
+vector<pair<P, P>> edges(Poly p) {
+	rotate(p.begin(), min_element(all(p)), p.end());
+	vector<pair<P, P>> h;
+	rep(i,0,sz(p)) h.emplace_back(p[i], p[(i+1)%sz(p)]);
+	assert(is_sorted(all(h), hpLess<P>));
+	return h;
+}
 
 // Strict convex inputs. Each contained vertex or proper
 // crossing is an extreme point of the intersection.
@@ -35,8 +43,13 @@ Poly brute(Poly a, Poly b) {
 }
 
 void check(Poly a, Poly b, Poly expected) {
+	if (sz(expected) < 3) expected.clear();
 	rep(t,0,2) {
-		Poly c = convexIntersection(a, b);
+		auto A = edges(a), B = edges(b);
+		vector<pair<P, P>> h;
+		merge(all(A), all(B), back_inserter(h), hpLess<P>);
+		auto c = halfPlaneIntersection(h, 1e-9, true);
+		assert(c == halfPlaneIntersection(h));
 		assert(sz(c) == sz(expected));
 		for (P p : expected) {
 			bool found = false;
@@ -74,8 +87,10 @@ int main() {
 	Poly b = {P(1,1), P(3,1), P(2,3)};
 	check(a, a, a);
 	check(a, b, b);
-	check(a, {P(4,4), P(6,4), P(4,6)}, {P(4,4)});
-	check(a, {P(4,1), P(6,2), P(4,3)}, {P(4,1), P(4,3)});
+	check(a, {P(4,4), P(6,4), P(4,6)}, {});
+	check(a, {P(4,1), P(6,2), P(4,3)}, {});
+	check(a, {P(2,1), P(5,1), P(5,5), P(2,5)},
+	         {P(2,1), P(4,1), P(4,4), P(2,4)});
 	check(a, {P(5,1), P(6,2), P(5,3)}, {});
 	check(a, {P(0,0), P(2,0), P(4,0), P(4,4), P(0,4)}, a);
 	rep(it,0,30000) {
