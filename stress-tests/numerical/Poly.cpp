@@ -45,6 +45,19 @@ int main() {
 	assert(polySqrt({}, 4) == poly(4));
 	assert(polySqrt({0, 0, 1}, 3) == poly({0, 1, 0}));
 
+	// Check partial doubling steps with short and long inputs.
+	mt19937 boundary(123);
+	for (int m = 2; m <= 1024; m *= 2) rep(n,m-1,m+2) {
+		for (int len : vi{1, m/2, n, n+13}) {
+			poly f(len), one(n);
+			for (ll& x : f) x = boundary()%P;
+			f[0] = P-1;
+			one[0] = 1;
+			poly g = polyInv(f, n);
+			assert(sz(g) == n && mul(f, g, n) == one);
+		}
+	}
+
 	mt19937 rng(42);
 	rep(it,0,1000) {
 		int n = 1 + (int)(rng()%64);
